@@ -36,7 +36,7 @@ cd pixabay-mcp-server
 Set up the Node.js project with:
 - TypeScript for type safety
 - MCP SDK dependency
-- node-fetch for HTTP requests
+- Built-in Node.js fetch for HTTP requests
 - Build and development scripts
 
 #### tsconfig.json
@@ -52,34 +52,9 @@ Configured TypeScript with:
 
 **Key Components:**
 
-1. **Configuration Management**:
-   ```typescript
-   interface PixabayConfig {
-     apiKey: string;
-     baseUrl: string;
-     videosUrl: string;
-   }
-   ```
-
-2. **Parameter Interfaces**:
-   - `PixabaySearchParams` for image search
-   - `PixabayVideoSearchParams` for video search
-   - Type-safe parameter definitions
-
-3. **MCP Server Setup**:
-   ```typescript
-   this.server = new Server(
-     {
-       name: "pixabay-mcp-server",
-       version: "1.0.0",
-     },
-     {
-       capabilities: {
-         tools: {},
-       },
-     }
-   );
-   ```
+1. **Configuration**: Tool definitions select the Pixabay endpoint. Credentials come from `PIXABAY_API_KEY`.
+2. **Runtime Validation**: Each tool uses its published JSON schema to validate arguments.
+3. **MCP Server Setup**: The server exposes the tools over standard input and output.
 
 4. **Tool Definitions**:
    - `search_images`: Comprehensive image search with filters
@@ -94,25 +69,7 @@ Configured TypeScript with:
 
 ### Step 5: Error Handling and Validation
 
-Implemented robust error handling:
-
-1. **Environment Variable Validation**:
-   ```typescript
-   if (!this.config.apiKey) {
-     throw new Error("PIXABAY_API_KEY environment variable is required");
-   }
-   ```
-
-2. **HTTP Error Handling**:
-   ```typescript
-   if (!response.ok) {
-     throw new Error(`Pixabay API error: ${response.status} ${response.statusText}`);
-   }
-   ```
-
-3. **Tool Execution Error Wrapping**:
-   - Catches and formats errors for MCP responses
-   - Provides meaningful error messages
+Tool failures return `isError: true` with a short message. Requests have a 15-second deadline. Request URLs and raw upstream errors stay out of logs.
 
 ### Step 6: Tool Schema Definition
 
@@ -133,7 +90,8 @@ Example schema structure:
     properties: {
       q: {
         type: "string",
-        description: "Search term (URL encoded). Max 100 characters.",
+        description: "Search text",
+        maxLength: 100,
       },
       // ... more properties
     },
@@ -153,17 +111,13 @@ Example schema structure:
 - Type conversion for API compatibility
 
 #### Response Processing
-- JSON parsing and validation
+- JSON parsing and 24-hour caching of successful responses
 - Error response handling
 - Formatted output for MCP protocol
 
 ### Step 8: Testing and Validation
 
-The server was designed with testing in mind:
-
-1. **Type Safety**: TypeScript ensures compile-time validation
-2. **Runtime Validation**: Parameter checking and API response validation
-3. **Error Scenarios**: Comprehensive error handling for various failure modes
+Run `npm test` to build the server and exercise the MCP tools over standard input and output with mocked Pixabay responses.
 
 ### Step 9: Documentation and Setup
 
@@ -180,22 +134,18 @@ Created comprehensive documentation:
 - Better IDE support and development experience
 - Compile-time error checking
 
-### Why node-fetch?
-- Modern, Promise-based HTTP client
-- Lightweight and well-maintained
-- Compatible with Node.js and browser environments
-
-### Why Separate Video/Image Methods?
-- Different API endpoints with different parameters
-- Type safety for endpoint-specific parameters
-- Clear separation of concerns
+### Why Share the HTTP Request Path?
+- Image and video tools have different filters and endpoints
+- Both use Node.js fetch, share the cache, and return errors in the same format
 
 ### Parameter Handling Strategy
 - Optional parameters with sensible defaults
 - Comprehensive validation through JSON schemas
-- Type-safe interfaces for all parameters
+- The server URL-encodes plain search text
 
 ## Getting Started with Development
+
+Use Node.js 20 or newer.
 
 1. **Clone and Setup**:
    ```bash
@@ -228,17 +178,15 @@ Created comprehensive documentation:
 
 Potential improvements to consider:
 
-1. **Caching**: Implement response caching as required by Pixabay
-2. **Rate Limiting**: Add client-side rate limiting
-3. **Batch Operations**: Support for multiple simultaneous searches
-4. **Image Processing**: Add image analysis capabilities
-5. **Advanced Filters**: Additional search parameters and filters
+1. **Batch Operations**: Support for multiple simultaneous searches
+2. **Image Processing**: Add image analysis capabilities
+3. **Advanced Filters**: Additional search parameters and filters
 
 ## Troubleshooting Common Issues
 
 1. **API Key Issues**: Ensure environment variable is set correctly
 2. **Network Errors**: Check internet connection and Pixabay API status
-3. **Rate Limiting**: Implement proper caching and request throttling
+3. **Rate Limiting**: Wait for the Pixabay quota window before repeating a call that reports a rate limit
 4. **Type Errors**: Ensure all dependencies are installed and up to date
 
 This development guide provides a complete overview of how the Pixabay MCP Server was created and can be extended or modified for specific use cases.
