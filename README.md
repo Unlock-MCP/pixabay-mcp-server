@@ -14,6 +14,8 @@ A Model Context Protocol (MCP) server that provides access to the Pixabay API fo
 
 ## Installation
 
+Requires Node.js 20 or newer.
+
 1. Clone this repository:
 ```bash
 git clone <your-repo-url>
@@ -150,8 +152,10 @@ Find animation videos about "space exploration"
 ## API Rate Limits
 
 - 100 requests per 60 seconds by default
-- Responses must be cached for 24 hours
+- The server caches successful responses locally for 24 hours, across restarts
 - Systematic mass downloads are not allowed
+
+Cache files are stored under `$XDG_CACHE_HOME/pixabay-mcp-server`, `%LOCALAPPDATA%/pixabay-mcp-server` on Windows, or `~/.cache/pixabay-mcp-server` by default.
 
 ## Response Format
 
